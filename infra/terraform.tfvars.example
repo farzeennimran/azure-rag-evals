@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars and adjust. terraform.tfvars is git-ignored.
+prefix      = "ragevl"
+environment = "dev"
+location    = "swedencentral"
+
+# Object ID of the GitHub Actions identity, so CI can index and run evals.
+# data_plane_principal_ids = ["00000000-0000-0000-0000-000000000000"]
+
+# Set after the first `make image`:
+# container_image = "acrragevldevxxxxx.azurecr.io/rag-api:<git-sha>"

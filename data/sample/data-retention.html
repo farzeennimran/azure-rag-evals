@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Data Retention Policy</title>
+  <style>body { font-family: sans-serif; }</style>
+</head>
+<body>
+  <nav>Home | Policies | Security</nav>
+  <h1>Data Retention Policy</h1>
+  <p>How long Nimbus Platform keeps operational and customer data (synthetic example corpus).</p>
+
+  <h2>Application logs</h2>
+  <p>Application logs are kept in hot storage for 30 days, where they are searchable. They are
+  then moved to archive storage and kept for 1 year in total before permanent deletion.</p>
+
+  <h2>Backups</h2>
+  <p>Production databases are backed up daily. Daily backups are kept for 35 days. A monthly
+  backup is kept for 12 months. Restore tests are run every quarter.</p>
+
+  <h2>Customer data after account closure</h2>
+  <p>When a customer closes their account, their data is deleted from production systems
+  within 30 days. Copies in backups expire naturally with the backup retention period.</p>
+
+  <h2>Legal hold</h2>
+  <p>Data under legal hold is exempt from deletion until the legal team releases the hold.</p>
+  <footer>Last reviewed by the Security team.</footer>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Each config is one row in the results table. Add rows to compare more settings.
+dataset: eval/dataset.jsonl
+output_dir: eval/results
+
+# LLM-as-judge scores groundedness and relevance (1-5). Disable with --no-judge.
+judge: true
+
+configs:
+  - name: keyword
+    retrieval_mode: keyword
+    top_k: 5
+  - name: vector
+    retrieval_mode: vector
+    top_k: 5
+  - name: hybrid
+    retrieval_mode: hybrid
+    top_k: 5
+  - name: hybrid_semantic
+    retrieval_mode: hybrid_semantic
+    top_k: 5
+
+# With --gate, the run fails (exit code 1) if this config misses any threshold.
+# Metrics ending in _max are upper bounds; everything else is a lower bound.
+gate:
+  config: hybrid_semantic
+  thresholds:
+    hit_rate: 0.90
+    mrr: 0.75
+    citation_precision: 0.85
+    groundedness: 4.0
+    abstention_accuracy: 1.0
+    p95_latency_ms_max: 8000
