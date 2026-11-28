@@ -1,0 +1,74 @@
+name: RAG evaluation
+
+# Ingests the corpus into a throwaway index for this PR, runs the golden set against every
+# retrieval config, fails the PR if the gate config misses its thresholds, and posts the
+# results table as a PR comment.
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "eval/**"
+      - "data/**"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # GitHub OIDC -> Entra ID, no stored secrets
+  pull-requests: write # results comment
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evaluate:
+    # Fork PRs get no OIDC token or secrets, so skip them.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AZURE_OPENAI_ENDPOINT: ${{ vars.AZURE_OPENAI_ENDPOINT }}
+      AZURE_SEARCH_ENDPOINT: ${{ vars.AZURE_SEARCH_ENDPOINT }}
+      AZURE_SEARCH_INDEX: rag-eval-${{ github.event.pull_request.number || github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -e .
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Ingest into an ephemeral index
+        run: python -m rag.ingest data/sample --recreate
+
+      - name: Evaluate (quality gate)
+        run: python -m rag.evaluation.runner --config eval/configs.yaml --gate
+
+      - name: Post results on the PR
+        if: always() && github.event_name == 'pull_request' && hashFiles('eval/results/latest.md') != ''
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: rag-eval
+          path: eval/results/latest.md
+
+      - name: Upload detailed results
+        if: always() && hashFiles('eval/results/latest.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: eval/results/
+
+      - name: Delete the ephemeral index
+        if: always()
+        run: python -m rag.ingest --delete-index "$AZURE_SEARCH_INDEX"
